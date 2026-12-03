@@ -17,21 +17,37 @@ jobs:
       - name: Лицензии Android SDK
         working-directory: .
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+      - name: Постоянный ключ подписи
+        env:
+          KEYSTORE_B64: ${{ secrets.CARFILES_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/carfiles.jks"
+            echo "CARFILES_KEYSTORE=$RUNNER_TEMP/carfiles.jks" >> "$GITHUB_ENV"
+          else
+            echo "Секрет CARFILES_KEYSTORE_BASE64 не задан — подпись общим отладочным ключом из репозитория (app/carfiles-debug.p12)."
+          fi
       - uses: gradle/actions/setup-gradle@v4
         with:
           build-root-directory: CarFiles
       - run: chmod +x gradlew
       - name: Сборка и тесты
+        env:
+          CARFILES_KEYSTORE_PASSWORD: ${{ secrets.CARFILES_KEYSTORE_PASSWORD }}
+          CARFILES_KEY_ALIAS: ${{ secrets.CARFILES_KEY_ALIAS }}
+          CARFILES_KEY_PASSWORD: ${{ secrets.CARFILES_KEY_PASSWORD }}
         run: ./gradlew testDebugUnitTest assembleDebug
-      - run: cp app/build/outputs/apk/debug/app-debug.apk ../CarFiles-0.5.0.apk
+      - name: Версия
+        run: echo "VERSION=$(grep -oE 'versionName = "[^"]+"' app/build.gradle.kts | cut -d'"' -f2)" >> "$GITHUB_ENV"
+      - run: cp app/build/outputs/apk/debug/app-debug.apk "../CarFiles-$VERSION.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: CarFiles-APK
-          path: CarFiles-0.5.0.apk
+          path: CarFiles-${{ env.VERSION }}.apk
       - name: Публикация в Releases
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release delete v0.5.0 --yes --cleanup-tag || true
-          gh release create v0.5.0 CarFiles-0.5.0.apk --title "CarFiles 0.5.0" --notes "Debug APK: вывод экрана через Car App Library (категории Навигация/Погода)"
+          gh release delete "v$VERSION" --yes --cleanup-tag || true
+          gh release create "v$VERSION" "CarFiles-$VERSION.apk" --title "CarFiles $VERSION" --notes "Debug APK: вывод экрана через Car App Library (категории Навигация/Погода). Исправлено падение при пересоздании экрана машины."

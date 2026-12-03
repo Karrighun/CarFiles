@@ -3,7 +3,6 @@ package dev.carfiles
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.app.Presentation
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -15,12 +14,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.RectF
-import android.hardware.display.DisplayManager
-import android.hardware.display.VirtualDisplay
-import android.os.Handler
-import android.os.Looper
 import android.view.Surface
-import android.widget.ImageView
 import androidx.car.app.AppManager
 import androidx.car.app.CarAppService
 import androidx.car.app.CarContext
@@ -30,11 +24,16 @@ import androidx.car.app.SurfaceCallback
 import androidx.car.app.SurfaceContainer
 import androidx.car.app.model.Action
 import androidx.car.app.model.ActionStrip
+import androidx.car.app.model.MessageTemplate
 import androidx.car.app.model.Template
+import androidx.car.app.navigation.model.MapWithContentTemplate
 import androidx.car.app.navigation.model.NavigationTemplate
 import androidx.car.app.validation.HostValidator
+import androidx.car.app.versioning.CarAppApiLevels
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * Вывод экрана телефона на Android Auto через Car App Library.
@@ -42,23 +41,25 @@ import androidx.lifecycle.LifecycleOwner
  * Старый путь (aauto SDK, CarActivityService) современный Android Auto не вызывает вообще: в журнале
  * тестировщика на AA 17.9 не было ни одной записи от него, а в машине открывался только аудио-браузер.
  * Здесь используется поддерживаемый механизм: приложение получает от host-а Surface на весь экран машины
- * (NavigationTemplate) и рисует на нём кадры из [ProjectionState].
+ * и рисует на нём кадры из [ProjectionState].
  *
  * Два сервиса-двойника с разной категорией: включён всегда ровно один (см. [CarCategory]).
- *  • NAVIGATION — по документации Google единственная категория с доступом к поверхности;
- *  • WEATHER — чтобы не занимать единственный слот навигации (Яндекс/Google Карты остаются на месте).
+ *  • NAVIGATION — NavigationTemplate, поверхность на весь экран;
+ *  • WEATHER — не занимает единственный слот навигации (Яндекс/Google Карты остаются на месте).
+ *    NavigationTemplate этой категории запрещён, поэтому используется MapWithContentTemplate (Car API 7+).
  */
 abstract class BaseMirrorService : CarAppService() {
+    protected abstract val weather: Boolean
     override fun onCreate() {
         super.onCreate()
         CarLog.mark(this, "car_service_created")
         CarLog.add(this, "Car App: сервис создан host-ом Android Auto (${javaClass.simpleName})")
     }
     override fun createHostValidator(): HostValidator = HostValidator.ALLOW_ALL_HOSTS_VALIDATOR
-    override fun onCreateSession(): Session = MirrorSession()
+    override fun onCreateSession(): Session = MirrorSession(weather)
 }
-class MirrorCarAppService : BaseMirrorService()
-class MirrorWeatherCarAppService : BaseMirrorService()
+class MirrorCarAppService : BaseMirrorService() { override val weather = false }
+class MirrorWeatherCarAppService : BaseMirrorService() { override val weather = true }
 
 /** Какая категория сейчас объявлена host-у. Меняется переключением компонента, нужен переподключение к машине. */
 object CarCategory {
@@ -99,15 +100,13 @@ object CarConnectNotice {
     fun cancel(context: Context) { runCatching { context.getSystemService(NotificationManager::class.java).cancel(ID) } }
 }
 
-class MirrorSession : Session() {
-    private var renderer: MirrorRenderer? = null
-
+class MirrorSession(private val weather: Boolean) : Session() {
     override fun onCreateScreen(intent: Intent): Screen {
         val ctx = carContext
         CarLog.mark(ctx, "car_session")
-        CarLog.add(ctx, "Car App: сессия Android Auto открыта (API хоста ${ctx.carAppApiLevel})")
+        CarLog.add(ctx, "Car App: сессия Android Auto открыта (API хоста ${ctx.carAppApiLevel}, ${if (weather) "погода" else "навигация"})")
         if (!ProjectionState.running) CarConnectNotice.show(ctx)
-        val r = MirrorRenderer(ctx).also { renderer = it }
+        val r = MirrorRenderer(ctx)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
                 try { ctx.getCarService(AppManager::class.java).setSurfaceCallback(r); CarLog.add(ctx, "Car App: поверхность запрошена") }
@@ -115,79 +114,84 @@ class MirrorSession : Session() {
             }
             override fun onDestroy(owner: LifecycleOwner) { r.release(); CarLog.add(ctx, "Car App: сессия закрыта") }
         })
-        return MirrorScreen(ctx)
+        return MirrorScreen(ctx, weather)
     }
 }
 
-class MirrorScreen(ctx: CarContext) : Screen(ctx) {
+class MirrorScreen(ctx: CarContext, private val weather: Boolean) : Screen(ctx) {
     override fun onGetTemplate(): Template {
-        val strip = ActionStrip.Builder()
-            .addAction(Action.Builder().setTitle("Остановить").setOnClickListener {
-                carContext.startService(Intent(carContext, ProjectionService::class.java).setAction(ProjectionService.ACTION_STOP))
-            }.build())
-            .build()
-        return NavigationTemplate.Builder().setActionStrip(strip).build()
+        val stop = Action.Builder().setTitle("Остановить").setOnClickListener {
+            carContext.startService(Intent(carContext, ProjectionService::class.java).setAction(ProjectionService.ACTION_STOP))
+        }.build()
+        val strip = ActionStrip.Builder().addAction(stop).build()
+        if (!weather) return NavigationTemplate.Builder().setActionStrip(strip).build()
+
+        // Категория «Погода»: NavigationTemplate запрещён, поверхность выдаётся только через MapWithContentTemplate.
+        if (carContext.carAppApiLevel < CarAppApiLevels.LEVEL_7) {
+            return MessageTemplate.Builder("Эта версия Android Auto не поддерживает вывод экрана в категории «Погода». " +
+                "Переключите категорию на «Навигация» на телефоне (экран «Трансляция») и переподключитесь.")
+                .setTitle("CarFiles").build()
+        }
+        val content = MessageTemplate.Builder("CarFiles · трансляция экрана телефона").build()
+        return MapWithContentTemplate.Builder().setContentTemplate(content).setActionStrip(strip).build()
     }
 }
 
 /**
  * Рисует последний кадр трансляции на поверхности машины с учётом видимой области (интерфейс Android Auto
- * перекрывает края). Основной путь — Canvas; если host не даёт заблокировать поверхность, автоматически
- * включается запасной путь: VirtualDisplay + Presentation с ImageView.
+ * перекрывает края).
+ *
+ * Поток отрисовки один на сессию и никогда не прерывается через interrupt(): в 0.5.0 interrupt() выбрасывал
+ * необработанный InterruptedException из ожидания кадра, и Android убивал весь процесс (вместе с трансляцией и
+ * аудио) при каждом пересоздании/потере поверхности. Теперь остановка кооперативная, а доступ к поверхности
+ * защищён [drawLock]: onSurfaceDestroyed ждёт завершения текущего кадра, после чего поверхность не трогается.
+ *
+ * Запасной путь VirtualDisplay + Presentation удалён: после lockCanvas поверхность уже подключена к CPU-производителю,
+ * и второй производитель (VirtualDisplay) к ней подключиться не может — путь не работал.
  */
 class MirrorRenderer(private val ctx: CarContext) : SurfaceCallback {
-    @Volatile private var surface: Surface? = null
-    @Volatile private var running = false
+    private val drawLock = ReentrantLock()
+    private var surface: Surface? = null          // под drawLock
+    private var width = 0                         // под drawLock
+    private var height = 0                        // под drawLock
     @Volatile private var visible: Rect? = null
-    private var thread: Thread? = null
-    private var width = 0
-    private var height = 0
-    private var dpi = 160
-    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var needsRedraw = true
+    @Volatile private var alive = true
     private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
     private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(142, 160, 188); textAlign = Paint.Align.CENTER }
     private val bg = Color.rgb(11, 18, 32)
-    private var display: VirtualDisplay? = null
-    private var presentation: Presentation? = null
-    private var image: ImageView? = null
-    @Volatile private var usePresentation = false
+    private val thread = Thread({ loop() }, "CarFiles-car-render").apply { isDaemon = true; start() }
 
     override fun onSurfaceAvailable(container: SurfaceContainer) {
-        surface = container.surface; width = container.width; height = container.height; dpi = container.dpi
+        drawLock.withLock { surface = container.surface; width = container.width; height = container.height }
+        needsRedraw = true
+        ProjectionState.wake()
         CarLog.mark(ctx, "car_surface")
-        CarLog.add(ctx, "Car App: поверхность получена ${width}×${height}, dpi $dpi")
-        start()
-    }
-    override fun onVisibleAreaChanged(visibleArea: Rect) { visible = Rect(visibleArea); CarLog.add(ctx, "Car App: видимая область $visibleArea") }
-    override fun onSurfaceDestroyed(container: SurfaceContainer) { CarLog.add(ctx, "Car App: поверхность потеряна"); stop(); surface = null }
-
-    private fun start() { stop(); running = true; thread = Thread({ loop() }, "CarFiles-car-render").apply { isDaemon = true; start() } }
-    private fun stop() { running = false; thread?.interrupt(); thread?.join(500); thread = null; closePresentation() }
-    fun release() { stop(); surface = null }
-
-    private fun closePresentation() {
-        main.post { runCatching { presentation?.dismiss() }; presentation = null; runCatching { display?.release() }; display = null; image = null }
+        CarLog.add(ctx, "Car App: поверхность получена ${container.width}×${container.height}, dpi ${container.dpi}")
     }
 
-    private fun startPresentation(s: Surface) {
-        main.post {
-            try {
-                val dm = ctx.getSystemService(DisplayManager::class.java)
-                val vd = dm.createVirtualDisplay("CarFiles-car", width, height, dpi, s,
-                    DisplayManager.VIRTUAL_DISPLAY_FLAG_OWN_CONTENT_ONLY or DisplayManager.VIRTUAL_DISPLAY_FLAG_PRESENTATION)
-                display = vd
-                val p = Presentation(ctx, vd.display)
-                val v = ImageView(p.context).apply { setBackgroundColor(bg); scaleType = ImageView.ScaleType.FIT_CENTER }
-                p.setContentView(v); p.show()
-                presentation = p; image = v
-                CarLog.add(ctx, "Car App: включён запасной вывод (VirtualDisplay + Presentation)")
-            } catch (e: Exception) { CarLog.add(ctx, "Car App: запасной вывод не удался: ${e.javaClass.simpleName}: ${e.message}") }
-        }
+    override fun onVisibleAreaChanged(visibleArea: Rect) {
+        visible = Rect(visibleArea); needsRedraw = true; ProjectionState.wake()
+        CarLog.add(ctx, "Car App: видимая область $visibleArea")
     }
 
-    private fun area(): RectF {
+    override fun onStableAreaChanged(stableArea: Rect) { needsRedraw = true; ProjectionState.wake() }
+
+    override fun onSurfaceDestroyed(container: SurfaceContainer) {
+        drawLock.withLock { surface = null }       // дождётся конца текущего кадра — дальше поверхность не используется
+        CarLog.add(ctx, "Car App: поверхность потеряна")
+    }
+
+    /** Завершает поток без interrupt(): он сам выйдет из ожидания кадра не позже чем через 250 мс. */
+    fun release() {
+        alive = false
+        drawLock.withLock { surface = null }
+        ProjectionState.wake()
+    }
+
+    private fun area(w: Int, h: Int): RectF {
         val v = visible
-        return if (v != null && v.width() > 0 && v.height() > 0) RectF(v) else RectF(0f, 0f, width.toFloat(), height.toFloat())
+        return if (v != null && v.width() > 0 && v.height() > 0) RectF(v) else RectF(0f, 0f, w.toFloat(), h.toFloat())
     }
 
     private fun loop() {
@@ -195,58 +199,62 @@ class MirrorRenderer(private val ctx: CarContext) : SurfaceCallback {
         var bitmap: Bitmap? = null
         var drawn = 0L
         var lastStamp = 0L
-        var failures = 0
-        while (running) {
-            val frame = ProjectionState.awaitNewer(seq, 250)
-            if (frame != null) {
-                seq = frame.seq
-                BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.let { bitmap = it }
-            } else if (bitmap != null && ProjectionState.running && !usePresentation) {
-                continue                       // кадров нет, картинка актуальна — не перерисовываем зря
-            }
-            val s = surface ?: break
-            if (!s.isValid) break
-            val b = bitmap?.takeIf { ProjectionState.running }
-            if (usePresentation) {
-                if (display == null && presentation == null) { startPresentation(s); Thread.sleep(300); continue }
-                main.post { image?.setImageBitmap(b) }
-                if (b != null) {
-                    drawn++
-                    if (drawn == 1L) CarLog.add(ctx, "Car App: первый кадр выведен (запасной путь)")
-                    val now = System.currentTimeMillis()
-                    if (now - lastStamp > 1000) { lastStamp = now; CarLog.mark(ctx, "car_last_frame") }
-                }
-                continue
-            }
-            var canvas: Canvas? = null
+        var lastError = 0L
+        var lastRunning = false
+        while (alive) {
             try {
-                canvas = s.lockCanvas(null)
-                canvas.drawColor(bg)
-                val a = area()
-                if (b != null) {
-                    val scale = minOf(a.width() / b.width, a.height() / b.height)
-                    val w = b.width * scale; val h = b.height * scale
-                    val l = a.left + (a.width() - w) / 2f; val t = a.top + (a.height() - h) / 2f
-                    canvas.drawBitmap(b, null, RectF(l, t, l + w, t + h), paint)
-                    drawn++
-                    if (drawn == 1L) CarLog.add(ctx, "Car App: первый кадр выведен на экран машины")
-                    val now = System.currentTimeMillis()
-                    if (now - lastStamp > 1000) { lastStamp = now; CarLog.mark(ctx, "car_last_frame") }
-                } else {
-                    text.textSize = a.height() / 14f
-                    canvas.drawText("CarFiles", a.centerX(), a.centerY() - text.textSize, text)
-                    text.textSize = a.height() / 22f
-                    canvas.drawText("Запустите трансляцию экрана на телефоне", a.centerX(), a.centerY() + text.textSize, text)
+                // После перезапуска трансляции нумерация кадров начинается заново — не ждём «кадр новее старого».
+                if ((ProjectionState.latest?.seq ?: 0L) < seq) seq = 0L
+                val frame = ProjectionState.awaitNewer(seq, 250)
+                if (!alive) break
+                if (frame != null) {
+                    seq = frame.seq
+                    BitmapFactory.decodeByteArray(frame.jpeg, 0, frame.jpeg.size)?.let { bitmap = it }
                 }
-                failures = 0
-            } catch (e: Exception) {
-                failures++
-                CarLog.add(ctx, "Car App: ошибка рисования (Canvas): ${e.javaClass.simpleName}: ${e.message}")
-                if (failures >= 2) { usePresentation = true; canvas = null }
-                else Thread.sleep(200)
-            } finally {
-                if (canvas != null) runCatching { s.unlockCanvasAndPost(canvas) }
+                val running = ProjectionState.running
+                if (!running) bitmap = null
+                val redraw = frame != null || needsRedraw || running != lastRunning
+                if (!redraw) continue
+                lastRunning = running
+                val b = bitmap?.takeIf { running }
+                drawLock.withLock {
+                    val s = surface
+                    if (s == null || !s.isValid) return@withLock      // поверхности пока нет — ждём onSurfaceAvailable
+                    needsRedraw = false
+                    val canvas: Canvas = s.lockCanvas(null)
+                    try { draw(canvas, b, area(width, height)) } finally { s.unlockCanvasAndPost(canvas) }
+                    if (b != null) {
+                        drawn++
+                        if (drawn == 1L) CarLog.add(ctx, "Car App: первый кадр выведен на экран машины")
+                        val now = System.currentTimeMillis()
+                        if (now - lastStamp > 1000) { lastStamp = now; CarLog.mark(ctx, "car_last_frame") }
+                    }
+                }
+            } catch (_: InterruptedException) {
+                if (!alive) break
+            } catch (t: Throwable) {
+                // Любая ошибка отрисовки не должна ронять процесс: пишем в журнал (не чаще раза в 10 с) и пробуем снова.
+                needsRedraw = true
+                val now = System.currentTimeMillis()
+                if (now - lastError > 10_000) { lastError = now; CarLog.add(ctx, "Car App: ошибка рисования: ${t.javaClass.simpleName}: ${t.message}") }
+                try { Thread.sleep(200) } catch (_: InterruptedException) { if (!alive) break }
             }
+        }
+        CarLog.add(ctx, "Car App: поток отрисовки завершён")
+    }
+
+    private fun draw(canvas: Canvas, b: Bitmap?, a: RectF) {
+        canvas.drawColor(bg)
+        if (b != null) {
+            val scale = minOf(a.width() / b.width, a.height() / b.height)
+            val w = b.width * scale; val h = b.height * scale
+            val l = a.left + (a.width() - w) / 2f; val t = a.top + (a.height() - h) / 2f
+            canvas.drawBitmap(b, null, RectF(l, t, l + w, t + h), paint)
+        } else {
+            text.textSize = a.height() / 14f
+            canvas.drawText("CarFiles", a.centerX(), a.centerY() - text.textSize, text)
+            text.textSize = a.height() / 22f
+            canvas.drawText("Запустите трансляцию экрана на телефоне", a.centerX(), a.centerY() + text.textSize, text)
         }
     }
 }
