@@ -105,25 +105,52 @@ class MirrorSession(private val weather: Boolean) : Session() {
         val ctx = carContext
         CarLog.mark(ctx, "car_session")
         CarLog.add(ctx, "Car App: сессия Android Auto открыта (API хоста ${ctx.carAppApiLevel}, ${if (weather) "погода" else "навигация"})")
-        if (!ProjectionState.running) CarConnectNotice.show(ctx)
-        val r = MirrorRenderer(ctx)
+        val car = CarPlayer(ctx)
+        val surface = CarSurface(ctx, car)
         lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onCreate(owner: LifecycleOwner) {
-                try { ctx.getCarService(AppManager::class.java).setSurfaceCallback(r); CarLog.add(ctx, "Car App: поверхность запрошена") }
+                try { ctx.getCarService(AppManager::class.java).setSurfaceCallback(surface); CarLog.add(ctx, "Car App: поверхность запрошена") }
                 catch (e: Exception) { CarLog.add(ctx, "Car App: не удалось запросить поверхность: ${e.javaClass.simpleName}: ${e.message}") }
             }
-            override fun onDestroy(owner: LifecycleOwner) { r.release(); CarLog.add(ctx, "Car App: сессия закрыта") }
+            override fun onDestroy(owner: LifecycleOwner) {
+                surface.release(); car.release()
+                CarLog.add(ctx, "Car App: сессия закрыта")
+            }
         })
-        return MirrorScreen(ctx, weather)
+        return MirrorScreen(ctx, weather, car)
     }
 }
 
-class MirrorScreen(ctx: CarContext, private val weather: Boolean) : Screen(ctx) {
+/**
+ * Главный экран на машине: поверхность на весь экран (видео / трансляция) и кнопки управления.
+ * Кнопки меняются по состоянию: «Файлы», пауза/воспроизведение, перемотка, переключение плеер ↔ экран телефона.
+ */
+class MirrorScreen(ctx: CarContext, private val weather: Boolean, private val car: CarPlayer) : Screen(ctx) {
+    private val onChange: () -> Unit = { invalidate() }
+
+    init {
+        car.addListener(onChange)
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
+            override fun onDestroy(owner: LifecycleOwner) { car.removeListener(onChange) }
+        })
+    }
+
+    private fun action(title: String, block: () -> Unit) = Action.Builder().setTitle(title).setOnClickListener { block() }.build()
+
     override fun onGetTemplate(): Template {
-        val stop = Action.Builder().setTitle("Остановить").setOnClickListener {
-            carContext.startService(Intent(carContext, ProjectionService::class.java).setAction(ProjectionService.ACTION_STOP))
-        }.build()
-        val strip = ActionStrip.Builder().addAction(stop).build()
+        val actions = mutableListOf(action("Файлы") { screenManager.push(CarLibraryScreen(carContext, car, null, "Файлы")) })
+        if (car.mode == CarPlayer.Mode.MEDIA && car.hasMedia) {
+            actions += action(if (car.player.isPlaying) "Пауза" else "Играть") { car.togglePlay() }
+            actions += action("+30 с") { car.seekBy(30_000) }
+            actions += action("Экран телефона") { car.showMirror() }
+        } else {
+            if (car.hasMedia) actions += action(if (car.player.isPlaying) "Пауза" else "Играть") { car.togglePlay() }
+            if (car.hasMedia) actions += action("Плеер") { car.showPlayer() }
+            if (ProjectionState.running) actions += action("Стоп трансляции") {
+                carContext.startService(Intent(carContext, ProjectionService::class.java).setAction(ProjectionService.ACTION_STOP))
+            }
+        }
+        val strip = ActionStrip.Builder().apply { actions.take(4).forEach { addAction(it) } }.build()
         if (!weather) return NavigationTemplate.Builder().setActionStrip(strip).build()
 
         // Категория «Погода»: NavigationTemplate запрещён, поверхность выдаётся только через MapWithContentTemplate.

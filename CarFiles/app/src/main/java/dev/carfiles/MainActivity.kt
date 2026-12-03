@@ -22,7 +22,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(screen {
-            header("CarFiles", "Экран телефона на Android Auto, YouTube и медиатека")
+            header("CarFiles", "Плеер на экране машины, трансляция экрана, YouTube")
             card {
                 addView(label("Состояние", 13f, Theme.muted))
                 gap(context, 8)

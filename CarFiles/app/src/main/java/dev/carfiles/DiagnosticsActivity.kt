@@ -52,8 +52,8 @@ class DiagnosticsActivity : ComponentActivity() {
             gap(context, 8)
             addView(label(
                 if (created == 0L) "Android Auto ещё ни разу не обращался к сервису. Проверьте: режим разработчика → «Неизвестные источники», " +
-                    "«Настроить меню» → включить CarFiles Экран, затем переподключитесь к машине. " + (if (!trusted) "Приложение установлено не из Google Play — для приложений-шаблонов Android Auto может скрывать такие установки (см. ниже)." else "")
-                else if (bound == 0L) "Сервис создан, но сессия не открыта: откройте CarFiles Экран на экране машины."
+                    "«Настроить меню» → включить CarFiles, затем переподключитесь к машине. " + (if (!trusted) "Приложение установлено не из Google Play — для приложений-шаблонов Android Auto может скрывать такие установки (см. ниже)." else "")
+                else if (bound == 0L) "Сервис создан, но сессия не открыта: откройте CarFiles на экране машины."
                 else if (screen == 0L) "Сессия открыта, но поверхность не выдана. Смените категорию (Навигация ↔ Погода) в «Трансляции экрана» и переподключитесь."
                 else if (lastFrame == 0L) "Поверхность получена. Запустите трансляцию экрана на телефоне."
                 else "Кадры выводятся на экран машины.", 13f, Theme.muted))
@@ -62,7 +62,7 @@ class DiagnosticsActivity : ComponentActivity() {
             addView(label("Источник установки", 13f, Theme.muted)); gap(context, 6)
             addView(label("Некоторые версии Android Auto показывают приложения-шаблоны только если они установлены «из магазина». " +
                 "Если приложение не появляется в списке, переустановите APK с указанием источника (на компьютере с ADB): " +
-                "adb install -r -i com.android.vending CarFiles-0.5.0.apk", 13f, Theme.text).apply { setTextIsSelectable(true) })
+                "adb install -r -i com.android.vending CarFiles.apk", 13f, Theme.text).apply { setTextIsSelectable(true) })
         }
         content.card {
             addView(label("Журнал событий", 13f, Theme.muted)); gap(context, 8)
