@@ -11,7 +11,7 @@ val repoDebugKeystore = file("carfiles-debug.p12")
 android {
     namespace = "dev.carfiles"
     compileSdk = 35
-    defaultConfig { applicationId = "dev.carfiles"; minSdk = 30; targetSdk = 35; versionCode = 9; versionName = "0.6.0" }
+    defaultConfig { applicationId = "dev.carfiles"; minSdk = 30; targetSdk = 35; versionCode = 10; versionName = "0.7.0" }
     signingConfigs {
         if (stableKeystore != null) create("stable") {
             storeFile = stableKeystore
