@@ -2,6 +2,13 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.20.3] — 2026-12-21 · The installer removes itself
+
+**Changed**
+
+- CarFiles Setup 1.3: after installing or updating, one button opens CarFiles and asks Android to remove the installer — it is no longer needed, CarFiles installs its own updates.
+- CarFiles shows «Удалить установщик» while the installer is still on the phone.
+
 ## [0.20.2] — 2026-12-21 · Official Telegram and MAX logos
 
 **Changed**
