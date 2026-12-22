@@ -2,6 +2,19 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.22.0] — 2026-12-22 · Required update
+
+**Changed**
+
+- Earlier versions no longer work: CarFiles asks to update to 0.22.0. Settings and signed-in sites are kept.
+- Keys of the old format (CF01, CF03, CF12) are no longer accepted.
+- The installation guide in the app now leads to CarFiles Setup, which does everything itself.
+- The Telegram and MAX buttons now say «новости и поддержка».
+
+**Fixed**
+
+- Diagnostics no longer says «последняя версия» when there is no connection to the server.
+
 ## [0.21.1] — 2026-12-22 · Voice navigation inside sections, new logo
 
 **Added**
