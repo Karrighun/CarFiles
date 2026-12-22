@@ -41,7 +41,7 @@ News, keys and support: <img src="assets/telegram.png" width="16"> **[Telegram](
 - 💾 **USB drives** connected to the phone (USB-C / OTG).
 - 📺 **YouTube, Rutube, VK Video** and online cinemas **Kinopoisk, ivi, Okko, Start, Premier, Wink, KION** — sign in with your phone number like in the phone apps.
 - 🌐 **Browser** with tabs.
-- 🎤 **Voice assistant (Russian, offline)** — tap 🎤 or say **«Привет, плеер»**: «включи медиа, перейди в папку видео, открой видео отпуск», «включи третье видео», «пауза», «громче». Uses the car microphone, or the phone microphone if the car has none.
+- 🎤 **Voice assistant (Russian, offline)** — tap 🎤 or say **«Привет, плеер»**: «включи медиа, перейди в папку видео, открой видео отпуск», «включи видео из папки отпуск», «открой вторую папку», «листай вниз», «пауза», «громче». On YouTube, Rutube and in the browser say «найди …» to search the site. Uses the car microphone, or the phone microphone if the car has none.
 - 📡 **Phone screen mirroring** to the car.
 - 🧭 **Works next to navigation** on wide screens.
 - 🔄 **Updates in one tap** from inside the app or with CarFiles Setup.

@@ -2,6 +2,23 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.21.1] — 2026-12-22 · Voice navigation inside sections, new logo
+
+**Added**
+
+- The voice assistant opens folders and files inside the open section: «включи видео из папки отпуск», «открой вторую папку», «включи второе видео». It looks at what is on the screen first, then at the phone, the selected folder and USB drives.
+- «Листай вниз / вверх»; on YouTube, Rutube and in the browser «найди …» searches the site, and links and buttons on a page open by their name.
+- «Дальше / предыдущее» in the photo viewer; pause and rewind for a video on a web page.
+
+**Changed**
+
+- New CarFiles logo in the app, on the car screen and in CarFiles Setup 1.4.
+
+**Fixed**
+
+- The beginning of a phrase is no longer cut off, and a pause in the middle of a phrase no longer ends it.
+- A poorly heard short word no longer starts a random song.
+
 ## [0.20.3] — 2026-12-21 · The installer removes itself
 
 **Changed**
