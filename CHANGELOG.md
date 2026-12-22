@@ -12,12 +12,13 @@ All notable changes to CarFiles. Downloads are on the [Releases](https://github.
 
 **Changed**
 
-- New CarFiles logo in the app, on the car screen and in CarFiles Setup 1.4.
+- New CarFiles logo in the app, on the car screen and in CarFiles Setup.
 
 **Fixed**
 
 - The beginning of a phrase is no longer cut off, and a pause in the middle of a phrase no longer ends it.
 - A poorly heard short word no longer starts a random song.
+- CarFiles Setup 1.5: without a connection the installer no longer calls the installed version the latest; it says there is no connection and offers to retry.
 
 ## [0.20.3] — 2026-12-21 · The installer removes itself
 
