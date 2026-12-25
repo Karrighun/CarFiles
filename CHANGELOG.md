@@ -2,6 +2,20 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.23.0] — 2026-12-25 · Fits every car screen
+
+**Changed**
+
+- Next to a navigator CarFiles now uses its whole half of the car screen instead of a narrow strip.
+- Buttons, tiles and text adapt to the screen, from small head units to large and portrait ones.
+- The app starts faster.
+
+**Fixed**
+
+- Online cinema pages fit into half of the screen, nothing is cut off on the right.
+- Page buttons no longer disappear past the edge of a narrow screen.
+- A long scroll gesture no longer stops halfway.
+
 ## [0.22.0] — 2026-12-22 · Required update
 
 **Changed**
