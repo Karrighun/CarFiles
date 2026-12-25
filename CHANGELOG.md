@@ -2,6 +2,18 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.23.1] — 2026-12-25 · Voice package and install check
+
+**Fixed**
+
+- The voice package downloads again.
+- CarFiles and CarFiles Setup now check whether Android Auto will really show the app; if not, they give steps for your phone model.
+
+**Added**
+
+- App version on the main phone screen, voice package version in the voice assistant card.
+- CarFiles Setup 1.6.
+
 ## [0.23.0] — 2026-12-25 · Fits every car screen
 
 **Changed**
