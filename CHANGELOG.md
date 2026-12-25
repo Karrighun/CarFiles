@@ -2,6 +2,18 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.24.1] — 2026-12-25 · Android Auto sees CarFiles on more phones
+
+**Fixed**
+
+- On many phones with Android 14 and newer CarFiles was installed but missing in Android Auto. **CarFiles Setup 1.7** checks the phone and fixes it in three guided steps. No other apps are needed.
+- Updates on such phones go through CarFiles Setup, so CarFiles stays visible in the car.
+
+**Changed**
+
+- If Android Auto does not see CarFiles, the app says so at the top of its screen, with a **Fix** button.
+- A shorter install guide, with the phones and settings that do not work.
+
 ## [0.24.0] — 2026-12-25 · Plays almost any file
 
 **Fixed**

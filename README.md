@@ -27,7 +27,7 @@
 | File | What it is |
 | --- | --- |
 | **CarFiles-Setup.apk** | **Installer — start here.** Installs CarFiles so Android Auto shows it, and updates it in one tap. |
-| CarFiles-x.y.z.apk | The app itself, for manual installation. |
+| CarFiles-x.y.z.apk | The app itself. Opened by hand, it may stay hidden from Android Auto: use the installer. |
 
 **➡ [Latest release](https://github.com/Karrighun/CarFiles/releases/latest)**
 
@@ -56,13 +56,26 @@ News, keys and support: <img src="assets/telegram.png" width="16"> **[Telegram](
 
 ## 📥 Installation
 
-1. Download **CarFiles-Setup.apk** from the [latest release](https://github.com/Karrighun/CarFiles/releases/latest) and open it. Allow installing apps from this source if Android asks.
-2. Open **CarFiles Setup** → **Install** → **Install** in the Android window.
-3. Open CarFiles on the phone → **Allow media access** → *Allow all*.
-4. Android Auto → Settings → tap *Version* 10 times → ⋮ → *Developer settings* → enable **Unknown sources**.
-5. Connect the phone to the car and open **CarFiles** in the Android Auto launcher (if it is missing: *Customise launcher*).
+1. Update **Android Auto** in Google Play.
+2. Download **CarFiles-Setup.apk** from the [latest release](https://github.com/Karrighun/CarFiles/releases/latest) and open it. Allow installing apps from this source if Android asks.
+3. Press **Install** and confirm in the Android window. Do not remove an older CarFiles. Then press **Done**, not *Open*.
+4. Look at CarFiles Setup:
+   - green **CarFiles is installed ✓** — ready, go to step 5;
+   - **Step 1 of 3** — your phone hides CarFiles from Android Auto. Follow the three steps below.
+5. Open CarFiles on the phone → **Allow media access** → *Allow all*.
+6. Connect the phone to the car and open **CarFiles** in the Android Auto launcher (if it is missing: Android Auto settings → *Customise launcher*).
 
-**Updating:** when a new version is out, CarFiles shows **Update** on the phone, or open CarFiles Setup and press **Update**. Settings, signed-in sites and your key are kept.
+### If Setup shows "Step 1 of 3"
+
+Common on Android 14 and newer. Any Wi-Fi network is enough; the code is needed only once.
+
+1. **Developer mode.** *About phone* → tap *Build number* 7 times (Xiaomi, Redmi, POCO: *OS version*; Samsung: *Software information* → *Build number*).
+2. **Wireless debugging.** Return to Setup, press the button and turn on *Wireless debugging*.
+3. **Code.** Press the button in Setup, open *Wireless debugging* → *Pair device with pairing code*. Leave the window with 6 digits open, pull down the notifications, expand the CarFiles one and type the digits. Then press **Update** and **Done**.
+
+Wireless debugging turns itself off afterwards.
+
+**Updating:** when a new version is out, CarFiles shows **Update** on the phone, or open CarFiles Setup and press **Update**. Settings, signed-in sites and your key are kept. If you went through the three steps, keep CarFiles Setup: it installs the updates.
 
 ## 🔑 Activation
 
@@ -79,15 +92,35 @@ News, keys and support: <img src="assets/telegram.png" width="16"> **[Telegram](
 
 ## 📋 Requirements
 
-- Phone: Android 11 or newer with Android Auto.
+- Phone: Android 11 or newer with Google Play and Android Auto.
 - Car: any head unit with Android Auto, wired or wireless.
+
+There is no exact model list: the same model is sold with different firmware. CarFiles Setup checks the phone and says so if it does not fit.
+
+| Phone | Works? |
+| --- | --- |
+| Samsung | Yes, checked in a car |
+| Pixel, Motorola, Nothing, Sony, Nokia and other phones close to stock Android | Expected to work; on Android 14+ through the three steps |
+| Xiaomi, Redmi, POCO, OnePlus, Oppo, Realme with global firmware | Expected to work; may need the extra setting below |
+| Honor, Vivo, Tecno, Infinix with Google Play | Not checked yet |
+| Android 10 and older, Android Go, iPhone | **No** |
+| Huawei without Google services (almost all since 2019) | **No** |
+| Chinese-market firmware without the Google package installer, custom ROMs without Google services | **No** |
+
+| Setting that gets in the way | What to do |
+| --- | --- |
+| Samsung *Auto Blocker* | Turn it off while installing |
+| Google *Advanced Protection* | Pause it: it blocks apps and updates from outside Google Play |
+| Work phone or child account | The administrator or parent must allow the installation |
+| Xiaomi, Redmi, POCO: the install window does not open | Developer options → turn on *USB debugging (Security settings)* |
+| OnePlus, Oppo, Realme: the install window does not open | Developer options → turn off *Permission monitoring* |
 
 ## ❓ FAQ
 
 <details>
 <summary><b>CarFiles is not in the Android Auto launcher</b></summary>
 
-Install or reinstall it with **CarFiles Setup** and make sure *Unknown sources* is on in Android Auto developer settings.
+Open the latest **CarFiles Setup** and do what it says; CarFiles does not need to be removed. When it shows the green **CarFiles is installed ✓**, check Android Auto settings → *Customise launcher* and reconnect the phone.
 </details>
 
 <details>
