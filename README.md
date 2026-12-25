@@ -35,7 +35,7 @@ News, keys and support: <img src="assets/telegram.png" width="16"> **[Telegram](
 
 ## 🌟 Features
 
-- 🎬 **Phone video** — folders with thumbnails, full-screen player, controls always on screen, true fullscreen on tap. MP4, MKV, MOV, WebM, AVI, TS with H.264 / H.265 / VP9, films with AC3 / DTS sound.
+- 🎬 **Phone video** — folders with thumbnails, full-screen player, controls always on screen, true fullscreen on tap. MKV, MP4, MOV, WebM, AVI, DivX, WMV, FLV, TS, M2TS, MPG, VOB and more, including 10-bit H.264 / H.265 and MPEG-2, films with AC3 / DTS sound.
 - 🎵 **Music** — folders, queue, cover art, steering-wheel buttons; keeps playing with the phone locked.
 - 🖼 **Photos** — gallery folders and a full-screen viewer.
 - 💾 **USB drives** connected to the phone (USB-C / OTG).

@@ -2,6 +2,21 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.24.0] — 2026-12-25 · Plays almost any file
+
+**Fixed**
+
+- MKV films that did not play now do: 10-bit H.264 / H.265, MPEG-2 and DivX 3.
+- Films with AC3 / DTS sound are no longer silent in the phone viewer.
+- A photo that cannot be opened says so.
+
+**Added**
+
+- Many more formats. Video: WMV, FLV, M2TS, MPG, VOB, OGV, RealVideo, ProRes. Music: WMA, AIFF, APE, WavPack, TTA, CAF, DTS. Photos: HEIC, AVIF, BMP, DNG.
+- A video without a thumbnail shows its name.
+
+The app is larger now (29 MB). The new formats need a 64-bit phone.
+
 ## [0.23.1] — 2026-12-25 · Voice package and install check
 
 **Fixed**
