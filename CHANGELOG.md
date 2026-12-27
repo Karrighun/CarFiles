@@ -2,6 +2,18 @@
 
 All notable changes to CarFiles. Downloads are on the [Releases](https://github.com/Karrighun/CarFiles/releases) page.
 
+## [0.24.2] — 2026-12-27 · Updates survive a bad connection
+
+**Fixed**
+
+- An update could fail at 99% when the connection dropped. The download now waits for the network and continues from the same place.
+- What is already downloaded is kept, so the next tap continues it.
+
+**Changed**
+
+- Every downloaded file is checked before installation.
+- **CarFiles Setup 1.8** has the same fix. If the update button in an older version keeps failing, download Setup once and update with it.
+
 ## [0.24.1] — 2026-12-25 · Android Auto sees CarFiles on more phones
 
 **Fixed**
